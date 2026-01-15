@@ -4,7 +4,9 @@ import com.url.shortner.dtos.LoginRequest;
 import com.url.shortner.dtos.RegisterRequest;
 import com.url.shortner.models.User;
 import com.url.shortner.service.UserService;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -19,14 +21,13 @@ public class AuthController {
   private UserService userService;
 
   @PostMapping("/public/login")
-  public ResponseEntity<?> loginUser(@RequestBody LoginRequest LoginRequest) {
-    return ResponseEntity.ok(userService.authenticateUser(LoginRequest));
+  public ResponseEntity<?> loginUser(@Valid @RequestBody LoginRequest loginRequest) {
+    return ResponseEntity.ok(userService.authenticateUser(loginRequest));
 
   }
 
-
   @PostMapping("/public/register")
-  public ResponseEntity<?> registerUser(@RequestBody RegisterRequest registerRequest) {
+  public ResponseEntity<?> registerUser(@Valid @RequestBody RegisterRequest registerRequest) {
 
     User user = new User();
     user.setUsername(registerRequest.getUsername());
@@ -35,6 +36,6 @@ public class AuthController {
     user.setRole("ROLE_USER");
     userService.registerUser(user);
 
-    return ResponseEntity.ok("User registered successfully");
+    return ResponseEntity.status(HttpStatus.CREATED).body("User registered successfully");
   }
-} 
+}

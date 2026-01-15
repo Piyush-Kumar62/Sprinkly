@@ -1,36 +1,67 @@
 package com.url.shortner.models;
 
-import jakarta.persistence.*;
-import lombok.Data;
-import lombok.NoArgsConstructor;
-import lombok.AllArgsConstructor;
-
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.time.LocalDateTime;
 import java.util.List;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Table(name = "url_mapping")
+@Table(
+    name = "url_mapping",
+    uniqueConstraints = {
+        @UniqueConstraint(name = "uk_url_mapping_short_url", columnNames = "short_url")
+    },
+    indexes = {
+        @Index(name = "idx_url_mapping_short_url", columnList = "short_url"),
+        @Index(name = "idx_url_mapping_user_id", columnList = "user_id")
+    }
+)
 public class UrlMapping {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    private String originalUrl;
-    private String shortUrl;
+  @Column(nullable = false, length = 2048)
+  private String originalUrl;
 
-    private int clickCount = 0;
+  @Column(name = "short_url", nullable = false, length = 16)
+  private String shortUrl;
 
-    private LocalDateTime createdDate = LocalDateTime.now();
+  @Column(nullable = false)
+  private long clickCount = 0;
 
-    @ManyToOne
-    @JoinColumn(name = "user_id")
-    private User user;
+  @Column(nullable = false)
+  private LocalDateTime createdDate;
 
-    @OneToMany(mappedBy = "urlMapping", cascade = CascadeType.ALL)
-    private List<ClickEvent> clickEvents;
+  @Version
+  private long version;
+
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "user_id", nullable = false)
+  private User user;
+
+  @OneToMany(mappedBy = "urlMapping", cascade = CascadeType.ALL, orphanRemoval = true)
+  private List<ClickEvent> clickEvents;
 
 }

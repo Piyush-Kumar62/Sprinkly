@@ -26,7 +26,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
   @Override
   protected boolean shouldNotFilter(HttpServletRequest request) {
     String path = request.getServletPath();
-    return path.startsWith("/api/auth/");   // ✅ public routes not filtered
+    return path.startsWith("/api/auth/");
   }
 
   @Override
@@ -37,33 +37,28 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     String authHeader = request.getHeader("Authorization");
 
-    String token = null;
-    String username = null;
+    if (authHeader != null && authHeader.startsWith("Bearer ")
+        && SecurityContextHolder.getContext().getAuthentication() == null) {
 
-    // ✅ Extract JWT from "Bearer <token>"
-    if (authHeader != null && authHeader.startsWith("Bearer ")) {
-      token = authHeader.substring(7);
-      username = jwtUtils.getUserNameFromJwtToken(token);
-    }
-
-    // ✅ Validate token + set auth in context
-    if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-
-      UserDetails userDetails = userDetailsService.loadUserByUsername(username);
+      String token = authHeader.substring(7);
 
       if (jwtUtils.validateToken(token)) {
-        UsernamePasswordAuthenticationToken authentication =
-            new UsernamePasswordAuthenticationToken(
-                userDetails,
-                null,
-                userDetails.getAuthorities()
-            );
+        jwtUtils.tryGetUserNameFromJwtToken(token).ifPresent(username -> {
+          UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-        authentication.setDetails(
-            new WebAuthenticationDetailsSource().buildDetails(request)
-        );
+          UsernamePasswordAuthenticationToken authentication =
+              new UsernamePasswordAuthenticationToken(
+                  userDetails,
+                  null,
+                  userDetails.getAuthorities()
+              );
 
-        SecurityContextHolder.getContext().setAuthentication(authentication);
+          authentication.setDetails(
+              new WebAuthenticationDetailsSource().buildDetails(request)
+          );
+
+          SecurityContextHolder.getContext().setAuthentication(authentication);
+        });
       }
     }
 

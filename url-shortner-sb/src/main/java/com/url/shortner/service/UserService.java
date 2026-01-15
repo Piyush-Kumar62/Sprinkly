@@ -1,6 +1,7 @@
 package com.url.shortner.service;
 
 import com.url.shortner.dtos.LoginRequest;
+import com.url.shortner.exceptions.ConflictException;
 import com.url.shortner.models.User;
 import com.url.shortner.repository.UserRepository;
 import com.url.shortner.security.jwt.JwtAuthenticationResponse;
@@ -17,33 +18,41 @@ import org.springframework.stereotype.Service;
 @Service
 @AllArgsConstructor
 public class UserService {
-    private PasswordEncoder passwordEncoder;
-    private UserRepository userRepository;
-    private AuthenticationManager authenticationManager;
-    private JwtUtils jwtUtils;
 
-    public User registerUser(User user){
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        return userRepository.save(user);
+  private PasswordEncoder passwordEncoder;
+  private UserRepository userRepository;
+  private AuthenticationManager authenticationManager;
+  private JwtUtils jwtUtils;
+
+  public User registerUser(User user) {
+    if (userRepository.existsByUsernameIgnoreCase(user.getUsername())) {
+      throw new ConflictException("Username already exists");
+    }
+    if (userRepository.existsByEmailIgnoreCase(user.getEmail())) {
+      throw new ConflictException("Email already exists");
     }
 
-    public JwtAuthenticationResponse authenticateUser(LoginRequest loginRequest){
-        Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        loginRequest.getUsername(),
-                        loginRequest.getPassword()
-                )
-        );
-        SecurityContextHolder.getContext().setAuthentication(authentication);
-        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
-        String jwt = jwtUtils.generateToken(userDetails);
-        return new JwtAuthenticationResponse(jwt);
-    }
+    user.setPassword(passwordEncoder.encode(user.getPassword()));
+    return userRepository.save(user);
+  }
 
-    public User findByUsername(String name) {
-        return userRepository.findByUsername(name).orElseThrow(
-                () -> new UsernameNotFoundException("User not found with username: " + name)
-        );
-    }
+  public JwtAuthenticationResponse authenticateUser(LoginRequest loginRequest) {
+    Authentication authentication = authenticationManager.authenticate(
+        new UsernamePasswordAuthenticationToken(
+            loginRequest.getUsername(),
+            loginRequest.getPassword()
+        )
+    );
+    SecurityContextHolder.getContext().setAuthentication(authentication);
+    UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+    String jwt = jwtUtils.generateToken(userDetails);
+    return new JwtAuthenticationResponse(jwt);
+  }
+
+  public User findByUsername(String name) {
+    return userRepository.findByUsername(name).orElseThrow(
+        () -> new UsernameNotFoundException("User not found with username: " + name)
+    );
+  }
 
 }
